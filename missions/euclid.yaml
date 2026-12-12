@@ -1,5 +1,5 @@
 # Euclid @ IRSA. See README.md for rules and conventions.
-# S3 bucket nasa-irsa-euclid-q1 is in us-east-1.
+# S3 buckets nasa-irsa-euclid-q1 and nasa-irsa-euclid-dr1 are in us-east-1.
 
 mission:
   id: euclid
@@ -60,7 +60,46 @@ products:
   - {key: merged-objects, description: "Merged objects (HATS)"}
   - {key: psfex-model, description: "PSFEx PSF model"}
   - {key: calibration-catalogues, description: "Calibration catalogues"}
-  - {key: planned-coverage, description: "Planned DR1 and survey coverage"}
+  - {key: planned-coverage, description: "Planned survey coverage"}
+  - {key: vis-stacks, description: "VIS stacked frames"}
+  - {key: nir-stacks, description: "NISP stacked frames"}
+  - {key: vis-stack-catalog, description: "VIS stacked-frame catalogs"}
+  - {key: nir-stack-catalog, description: "NISP stacked-frame catalogs"}
+  - {key: mer-catalog-photometry, description: "MER catalog companion tables with photometry in extra external bands (deep tiles); join on object_id"}
+  - {key: phz-physical-parameters, description: "PHZ physical parameters catalog"}
+  - {key: spe-galaxy-models, description: "SPE galaxy models catalog"}
+  - {key: spe-qso-models, description: "SPE QSO models catalog"}
+  - {key: objectid-tileid-association, description: "Object ID to TILE ID association table"}
+  - {key: calibration-products, description: "Pipeline calibration products"}
+
+# Subsets: how a release splits one product by survey or processing mode. An access entry's
+# optional `subset` tags an entry that serves exactly one declared subset; an entry without one
+# isn't tied to a subset (it may serve the whole product, more, or a split IRSA doesn't name).
+# Keys are IRSA's name suffixes, verbatim; declare new ones here (validation checks this).
+subsets:
+  - key: wide_survey
+    description: "The Euclid Wide Survey, the standard survey; wide MER tiles (IDs start with 102)"
+    source: https://caltech-ipac.github.io/irsa-tutorials/euclid-intro-mer-catalog/
+  - key: wide
+    # TODO: IRSA doesn't define the PHZ/SPE `_wide` suffix (the DR1 HATS tutorial points to the User Guide, which doesn't either)
+    description: "PHZ and SPE table suffix _wide; not defined by IRSA"
+    source: https://caltech-ipac.github.io/irsa-tutorials/euclid-dr1-hats-intro/
+  - key: deep_survey
+    description: "The Euclid Deep Survey: deep stacks of the Euclid Deep Fields North, South and Fornax; deep MER tiles (IDs start with 101)"
+    source: https://caltech-ipac.github.io/irsa-tutorials/euclid-intro-mer-catalog/
+  - key: deep
+    # TODO: IRSA doesn't define the SPE `_deep` suffix
+    description: "SPE table suffix _deep; not defined by IRSA"
+    source: https://caltech-ipac.github.io/irsa-tutorials/euclid-dr1-hats-intro/
+  - key: deep_mode
+    description: "Other fields deep enough to need the deep tiling but not in the Deep Survey: the auxiliary fields COSMOS, CDFS and AEGIS"
+    source: https://caltech-ipac.github.io/irsa-tutorials/euclid-intro-mer-catalog/
+  - key: wide_mode
+    description: "Other fields on the wide tiling, neither Wide Survey nor deep-field visits (e.g. fields from the PSF-calibration campaign's thermal-stabilization period, Jan/Feb 2024)"
+    source: https://caltech-ipac.github.io/irsa-tutorials/euclid-intro-mer-catalog/
+  - key: deep_visits
+    description: "Single-pass visit mosaics of the deep fields, on wide tiles"
+    source: https://caltech-ipac.github.io/irsa-tutorials/euclid-intro-mer-images/
 
 collections:
   - id: euclid.ero
@@ -484,25 +523,386 @@ collections:
 
   - id: euclid.dr1
     name: Data Release 1
-    aliases: [DR1]
+    aliases: [DR1, DR1-Foundation]
     kind: release
-    status: planned
-    released: 2026-10-21           # TODO: from an ENSCI search snippet only; verify
+    status: available
+    released: 2026-11-12
     cadence: once
-    notes: ["No data released yet; only planned-coverage MOCs exist"]
-    as_of: 2026-10-16
+    doi:                     # none at release level; per-product DOIs are on each dataset, per-subset ones on its access entries
+    overview: https://irsa.ipac.caltech.edu/data/Euclid/docs/overview_dr1.html
+    notes:
+      - "This is DR1-Foundation, most of the DR1 products; the complete DR1, expected mid-2027, adds higher-level science products"
+      - "Cloud only: no on-prem browse folder"
+      - "No SSA for DR1 spectra yet; find a spectrum's file with euclid.objectid_spectrafile_association_dr1 (SIR 1D Spectra tutorial)"
+    access:   # the release's roots
+      - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/"}
+      - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/"}
+      - {via: s3_browser, name: "https://nasa-irsa-euclid-dr1.s3.us-east-1.amazonaws.com/index.html"}
+    as_of: 2026-12-11
     datasets:
-      - id: euclid.dr1.planned-coverage
-        name: Planned DR1 and survey coverage
-        type: table
-        description: Planned footprints, not released data
+      # --- Images ---
+      - id: euclid.dr1.mer-mosaic
+        name: MER multiwavelength mosaics
+        type: image
+        description: Background-subtracted mosaics per MER tile (VIS, NISP and ground-based EXT bands)
+        doi: 10.26131/IRSA683
         access:
-          - via: moc
-            name: "https://irsa.ipac.caltech.edu/data/MOC/euclid_dr1_wide.moc.moc.fits"
-            note: "DR1 wide (double .moc in the file name is IRSA's)"
-          - via: moc
-            name: "https://irsa.ipac.caltech.edu/data/MOC/euclid_dr1_deep.moc.moc.fits"
-            note: "DR1 deep"
+          - {via: sia, name: euclid_dr1_wide_DpdMerBksMosaic, note: "Wide MER tiles (IDs start with 102); wide_survey and wide_mode sources are measured on these"}
+          - {via: sia, name: euclid_dr1_deep_DpdMerBksMosaic, note: "Deep MER tiles (IDs start with 101); deep_survey and deep_mode sources are measured on these"}
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/MER/"}
+          - {via: moc, name: "https://irsa.ipac.caltech.edu/data/MOC/euclid_dr1_wide.moc.moc.fits", note: "Wide MER tiles; double .moc in the file name is IRSA's"}
+          - {via: moc, name: "https://irsa.ipac.caltech.edu/data/MOC/euclid_dr1_deep.moc.moc.fits", note: "Deep MER tiles"}
+        files:
+          # {instrument_dir}: VIS | NISP | DECAM ... (verified in S3 listing)
+          pattern: "MER/{tile}/{instrument_dir}/EUC_MER_BGSUB-MOSAIC-{filter}_TILE{tile}-*_{timestamp}_*.fits"
+        docs: []
+
+      - id: euclid.dr1.mer-segmentation
+        name: MER segmentation maps
+        type: image
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/MER_SEG/"}]
+
+      - id: euclid.dr1.vis-stacks
+        name: VIS stacked frames
+        type: image
+        doi: 10.26131/IRSA681
+        access:
+          - {via: sia, name: euclid_dr1_DpdVisStackedFrame}
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/VIS/"}
+        files:
+          pattern: "VIS/{obs_id}/EUC_VIS_SWL-{STK|WGT|PSF}-*.fits"   # organized by Observation ID (SIA obs_id {obs_id}_VIS)
+        docs: []
+
+      - id: euclid.dr1.nir-stacks
+        name: NISP stacked frames
+        type: image
+        doi: 10.26131/IRSA682
+        access:
+          - {via: sia, name: euclid_dr1_DpdNirStackedFrame}
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/NIR/", note: "Shared with nir-frames"}
+
+      - id: euclid.dr1.vis-frames
+        name: VIS calibrated quadrant frames
+        type: image
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/VIS_QUAD/"}]
+      - id: euclid.dr1.nir-frames
+        name: NISP calibrated frames
+        type: image
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/NIR/", note: "Shared with nir-stacks"}]
+      - id: euclid.dr1.raw-frames
+        name: Raw VIS and NISP frames
+        type: image
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/RAW/"}]
+
+      - id: euclid.dr1.vmpz
+        name: VMPZ HEALPix masks and maps
+        type: image
+        access:
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/VMPZ_HEALPIX_BIT_MASK/"}
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/VMPZ_HEALPIX_COVERAGE_MASK/"}
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/VMPZ_HEALPIX_DEPTH_MAP/"}
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/VMPZ_HEALPIX_FOOTPRINT_MASK/"}
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/VMPZ_HEALPIX_INFO_MAP/"}
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/VMPZ_EFFECTIVE_COVERAGE/"}
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/NIRPRMS_VMPZ_HEALPIX_INFO_MAP/"}
+
+      # --- Spectra ---
+      - id: euclid.dr1.sir-spectra
+        name: SIR 1D combined spectra
+        type: spectrum
+        doi: 10.26131/IRSA680
+        access:
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/SIR_COMBINED_SPECTRA/"}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/sir_combined_spectra"}
+        files:
+          pattern: "SIR_COMBINED_SPECTRA/{tile}/EUC_SIR_W-COMBSPEC_{tile}_{timestamp}.fits"   # organized by TILE ID
+        docs: []
+
+      - id: euclid.dr1.sir-frames
+        name: SIR calibrated 2D science frames
+        type: image
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/SIR_SCIENCE_FRAME/"}]
+
+      # --- Catalogs (TAP and HATS, one access entry per subset) ---
+      - id: euclid.dr1.mer-catalog
+        name: MER final catalog
+        type: catalog
+        access:
+          - {via: tap, name: euclid_dr1_mer_catalogue_wide_survey, subset: wide_survey, doi: 10.26131/IRSA673}
+          - {via: tap, name: euclid_dr1_mer_catalogue_deep_survey, subset: deep_survey, doi: 10.26131/IRSA675}
+          - {via: tap, name: euclid_dr1_mer_catalogue_deep_mode, subset: deep_mode, doi: 10.26131/IRSA676}
+          - {via: tap, name: euclid_dr1_mer_catalogue_wide_mode, subset: wide_mode, doi: 10.26131/IRSA674}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_catalogue_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_catalogue_deep_survey", subset: deep_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_catalogue_deep_mode", subset: deep_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_catalogue_wide_mode", subset: wide_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_catalogue_deep_visits", subset: deep_visits, doi: 10.26131/IRSA677}
+          - {via: moc, name: "https://irsa.ipac.caltech.edu/data/MOC/euclid_dr1_mer_catalogue_wide_survey.moc.fits", subset: wide_survey}
+          - {via: moc, name: "https://irsa.ipac.caltech.edu/data/MOC/euclid_dr1_mer_catalogue_deep_survey.moc.fits", subset: deep_survey}
+          - {via: moc, name: "https://irsa.ipac.caltech.edu/data/MOC/euclid_dr1_mer_catalogue_deep_mode.moc.fits", subset: deep_mode}
+          - {via: moc, name: "https://irsa.ipac.caltech.edu/data/MOC/euclid_dr1_mer_catalogue_wide_mode.moc.fits", subset: wide_mode}
+      - id: euclid.dr1.mer-catalog-photometry
+        name: MER catalog - extra-band photometry (deep tiles)
+        type: catalog
+        access:
+          - {via: tap, name: euclid_dr1_mer_catalogue_deep_survey_photometry, subset: deep_survey}
+          - {via: tap, name: euclid_dr1_mer_catalogue_deep_mode_photometry, subset: deep_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_catalogue_deep_survey_photometry", subset: deep_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_catalogue_deep_mode_photometry", subset: deep_mode}
+      - id: euclid.dr1.mer-morphology
+        name: MER morphology catalog
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_morphology_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_morphology_deep_survey", subset: deep_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_morphology_deep_mode", subset: deep_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_morphology_wide_mode", subset: wide_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_morphology_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.mer-cutouts
+        name: MER cutouts catalog
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_cutouts_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_cutouts_deep_survey", subset: deep_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_cutouts_deep_mode", subset: deep_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_cutouts_wide_mode", subset: wide_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/mer_cutouts_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.phz-photo-z
+        name: PHZ photo-z catalog
+        type: catalog
+        access:
+          - {via: tap, name: euclid_dr1_phz_photo_z_wide, subset: wide, doi: 10.26131/IRSA689}
+          - {via: tap, name: euclid_dr1_phz_photo_z_deep_survey, subset: deep_survey, doi: 10.26131/IRSA690}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_photo_z_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_photo_z_deep_survey", subset: deep_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_photo_z_deep_mode", subset: deep_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_photo_z_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.phz-classification
+        name: PHZ classification catalog
+        type: catalog
+        access:
+          - {via: tap, name: euclid_dr1_phz_classification_wide, subset: wide, doi: 10.26131/IRSA687}
+          - {via: tap, name: euclid_dr1_phz_classification_deep_survey, subset: deep_survey, doi: 10.26131/IRSA688}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_classification_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_classification_deep_survey", subset: deep_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_classification_deep_mode", subset: deep_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_classification_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.phz-galaxy-sed
+        name: PHZ galaxy SED catalog
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_galaxy_sed_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_galaxy_sed_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.phz-star-sed
+        name: PHZ star SED catalog
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_star_sed_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_star_sed_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.phz-star-template
+        name: PHZ star template catalog
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_star_template_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_star_template_deep_survey", subset: deep_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_star_template_deep_mode", subset: deep_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_star_template_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.phz-physical-parameters
+        name: PHZ physical parameters catalog
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_physical_parameters_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_physical_parameters_deep_survey", subset: deep_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_physical_parameters_deep_mode", subset: deep_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_physical_parameters_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.phz-nir-physical-parameters
+        name: PHZ NIR physical parameters catalog
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_nir_physical_parameters_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_nir_physical_parameters_deep_survey", subset: deep_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_nir_physical_parameters_deep_mode", subset: deep_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_nir_physical_parameters_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.phz-qso-physical-parameters
+        name: PHZ QSO physical parameters catalog
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_qso_physical_parameters_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_qso_physical_parameters_deep_survey", subset: deep_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_qso_physical_parameters_deep_mode", subset: deep_mode}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/phz_qso_physical_parameters_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-galaxy-candidates
+        name: SPE redshift catalog - galaxy candidates
+        type: catalog
+        access:
+          - {via: tap, name: euclid_dr1_spectro_z_spe_galaxy_candidates_wide_survey, subset: wide_survey, doi: 10.26131/IRSA695}
+          - {via: tap, name: euclid_dr1_spectro_z_spe_galaxy_candidates_deep, subset: deep, doi: 10.26131/IRSA696}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_galaxy_candidates_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_galaxy_candidates_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_galaxy_candidates_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_galaxy_candidates_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-qso-candidates
+        name: SPE redshift catalog - QSO candidates
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_qso_candidates_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_qso_candidates_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_qso_candidates_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_qso_candidates_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-star-candidates
+        name: SPE redshift catalog - star candidates
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_star_candidates_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_star_candidates_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_star_candidates_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_star_candidates_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-classification
+        name: SPE redshift catalog - classification
+        type: catalog
+        access:
+          - {via: tap, name: euclid_dr1_spectro_z_spe_classification_wide_survey, subset: wide_survey, doi: 10.26131/IRSA693}
+          - {via: tap, name: euclid_dr1_spectro_z_spe_classification_deep, subset: deep, doi: 10.26131/IRSA694}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_classification_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_classification_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_classification_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_classification_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-quality
+        name: SPE redshift catalog - quality
+        type: catalog
+        access:
+          - {via: tap, name: euclid_dr1_spectro_z_spe_quality_wide_survey, subset: wide_survey, doi: 10.26131/IRSA697}
+          - {via: tap, name: euclid_dr1_spectro_z_spe_quality_deep, subset: deep, doi: 10.26131/IRSA698}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_quality_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_quality_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_quality_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_z_spe_quality_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-line-features
+        name: SPE lines catalog - spectral lines
+        type: catalog
+        access:
+          - {via: tap, name: euclid_dr1_spectro_line_features_spe_line_features_wide_survey, subset: wide_survey, doi: 10.26131/IRSA691}
+          - {via: tap, name: euclid_dr1_spectro_line_features_spe_line_features_deep, subset: deep, doi: 10.26131/IRSA692}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_line_features_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_line_features_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_line_features_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_line_features_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-continuum-features
+        name: SPE lines catalog - continuum features
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_continuum_features_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_continuum_features_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_continuum_features_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_continuum_features_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-atomic-indices
+        name: SPE lines catalog - atomic indices
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_atomic_indices_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_atomic_indices_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_atomic_indices_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_atomic_indices_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-molecular-indices
+        name: SPE lines catalog - molecular indices
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_molecular_indices_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_molecular_indices_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_molecular_indices_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_line_features_spe_molecular_indices_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-galaxy-models
+        name: SPE galaxy models catalog
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_galaxy_models_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_galaxy_models_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_galaxy_models_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_galaxy_models_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-qso-models
+        name: SPE QSO models catalog
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_qso_models_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_qso_models_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_qso_models_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_qso_models_deep_visits", subset: deep_visits}
+      - id: euclid.dr1.spe-star-models
+        name: SPE star models catalog
+        type: catalog
+        access:
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_star_models_wide_survey", subset: wide_survey}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_star_models_wide", subset: wide}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_star_models_deep", subset: deep}
+          - {via: hats, name: "s3://nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/spectro_model_spe_star_models_deep_visits", subset: deep_visits}
+
+      # --- Catalog FITS files (per tile or observation; not table-by-table) ---
+      - id: euclid.dr1.mer-catalog-files
+        name: MER catalog FITS files
+        type: catalog
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/catalogs/MER_FINAL_CATALOG/"}]
+      - id: euclid.dr1.phz-catalog-files
+        name: PHZ catalog FITS files
+        type: catalog
+        access:
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/catalogs/PHZ_PF_OUTPUT_CATALOG/"}
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/catalogs/PHZ_PF_OUTPUT_FOR_L3/"}
+          - {via: s3, name: "nasa-irsa-euclid-dr1/dr1/catalogs/PHZ_DEEP_OUTPUT_CATALOG/"}
+      - id: euclid.dr1.spe-catalog-files
+        name: SPE catalog FITS files
+        type: catalog
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/catalogs/SPE_PF_OUTPUT_CATALOG/"}]
+      - id: euclid.dr1.vis-frame-catalog
+        name: VIS calibrated-frame catalogs
+        type: catalog
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/catalogs/VIS_CAL_CATALOG/"}]
+      - id: euclid.dr1.nir-frame-catalog
+        name: NISP calibrated-frame catalogs
+        type: catalog
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/catalogs/NIR_CAL_CATALOG/"}]
+      - id: euclid.dr1.vis-stack-catalog
+        name: VIS stacked-frame catalogs
+        type: catalog
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/catalogs/VIS_STA_CATALOG/"}]
+      - id: euclid.dr1.nir-stack-catalog
+        name: NISP stacked-frame catalogs
+        type: catalog
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/catalogs/NIR_STA_CATALOG/"}]
+
+      - id: euclid.dr1.calibration-products
+        name: Calibration products
+        type: calibration
+        description: Per-pipeline calibration products; README in the folder
+        access: [{via: s3, name: "nasa-irsa-euclid-dr1/dr1/calproductsDR1/"}]
+
+      # --- IRSA association and CAOM metadata tables ---
+      - id: euclid.dr1.objectid-tileid-association
+        name: Object ID to TILE ID association table
+        type: table
+        access: [{via: tap, name: euclid.euclid_dr1_objectid_tileid}]
+      - id: euclid.dr1.objectid-spectrafile-association
+        name: Object ID to spectral file association table
+        type: table
+        access: [{via: tap, name: euclid.objectid_spectrafile_association_dr1}]
+      - id: euclid.dr1.caom-observation
+        name: CAOM observation table
+        type: table
+        access: [{via: tap, name: euclid.observation_euclid_dr1}]
+      - id: euclid.dr1.caom-plane
+        name: CAOM plane table
+        type: table
+        access: [{via: tap, name: euclid.plane_euclid_dr1}]
+      - id: euclid.dr1.caom-artifact
+        name: CAOM artifact table
+        type: table
+        access: [{via: tap, name: euclid.artifact_euclid_dr1}]
+
+      # --- Planned survey coverage ---
+      - id: euclid.dr1.planned-coverage
+        name: Planned survey coverage
+        type: table
+        description: Planned footprint of the full survey, not released data
+        access:
           - via: moc
             name: "https://irsa.ipac.caltech.edu/data/MOC/euclid_planned_coverage.moc.fits"
             note: "Full planned survey"
@@ -550,39 +950,44 @@ known_issues: []   # Data Explorer limitations page is linked under docs; its av
 
 tutorials:
   - id: euclid.tutorials.euclid-intro-mer-images
-    title: "Euclid Q1: MER Mosaics"
+    title: "MER Image Mosaics"
     url: "https://caltech-ipac.github.io/irsa-tutorials/euclid-intro-mer-images/"
     source: tutorials/euclid/1_Euclid_intro_MER_images.md
-    uses: [euclid.q1.mer-mosaic]
+    uses: [euclid.dr1.mer-mosaic]
   - id: euclid.tutorials.euclid-intro-mer-catalog
-    title: "Euclid Q1: MER Catalogs"
+    title: "MER Catalogs"
     url: "https://caltech-ipac.github.io/irsa-tutorials/euclid-intro-mer-catalog/"
     source: tutorials/euclid/2_Euclid_intro_MER_catalog.md
-    uses: [euclid.q1.mer-catalog]
+    uses: [euclid.dr1.mer-catalog, euclid.dr1.mer-catalog-photometry, euclid.dr1.mer-mosaic]
   - id: euclid.tutorials.euclid-intro-1d-spectra
-    title: "Euclid Q1: SIR 1D Spectra"
+    title: "SIR 1D Spectra"
     url: "https://caltech-ipac.github.io/irsa-tutorials/euclid-intro-1d-spectra/"
     source: tutorials/euclid/3_Euclid_intro_1D_spectra.md
-    uses: [euclid.q1.sir-spectra]
+    uses: [euclid.dr1.sir-spectra, euclid.dr1.objectid-spectrafile-association, euclid.dr1.spe-galaxy-candidates, euclid.dr1.mer-catalog]
   - id: euclid.tutorials.euclid-intro-phz-catalog
-    title: "Euclid Q1: PHZ Catalogs"
+    title: "PHZ Catalogs"
     url: "https://caltech-ipac.github.io/irsa-tutorials/euclid-intro-phz-catalog/"
     source: tutorials/euclid/4_Euclid_intro_PHZ_catalog.md
-    uses: [euclid.q1.phz-photo-z, euclid.q1.mer-catalog, euclid.q1.mer-mosaic, euclid.q1.sir-spectra]
+    uses: [euclid.dr1.phz-photo-z, euclid.dr1.phz-classification, euclid.dr1.mer-catalog, euclid.dr1.mer-mosaic, euclid.dr1.sir-spectra, euclid.dr1.objectid-spectrafile-association, euclid.dr1.spe-galaxy-candidates]
   - id: euclid.tutorials.euclid-intro-spe-catalog
-    title: "Euclid Q1: SPE Catalogs"
+    title: "SPE Catalogs"
     url: "https://caltech-ipac.github.io/irsa-tutorials/euclid-intro-spe-catalog/"
     source: tutorials/euclid/5_Euclid_intro_SPE_catalog.md
-    uses: [euclid.q1.spe-galaxy-candidates, euclid.q1.spe-line-features, euclid.q1.mer-catalog]
+    uses: [euclid.dr1.spe-galaxy-candidates, euclid.dr1.spe-line-features, euclid.dr1.spe-quality, euclid.dr1.spe-classification, euclid.dr1.mer-catalog, euclid.dr1.phz-photo-z, euclid.dr1.sir-spectra, euclid.dr1.objectid-spectrafile-association]
+  - id: euclid.tutorials.euclid-dr1-hats-intro
+    title: "DR1 HATS Catalogs: Introduction"
+    url: "https://caltech-ipac.github.io/irsa-tutorials/euclid-dr1-hats-intro/"
+    source: tutorials/euclid/hats-catalogs/1-euclid-dr1-hats-intro.md
+    uses: [euclid.dr1.mer-catalog, euclid.dr1.sir-spectra]
   - id: euclid.tutorials.euclid-q1-hats-intro
-    title: "Euclid Q1 Merged Objects HATS Catalog: Introduction"
+    title: "Merged Objects Catalog: Introduction"
     url: "https://caltech-ipac.github.io/irsa-tutorials/euclid-q1-hats-intro/"
-    source: tutorials/euclid/merged-objects-hats-catalog/1-euclid-q1-hats-intro.md
+    source: tutorials/euclid/hats-catalogs/1-euclid-q1-hats-intro.md
     uses: [euclid.q1.merged-objects]
   - id: euclid.tutorials.euclid-q1-hats-magnitudes
-    title: "Euclid Q1 Merged Objects HATS Catalog: Magnitudes"
+    title: "Merged Objects Catalog: Magnitudes"
     url: "https://caltech-ipac.github.io/irsa-tutorials/euclid-q1-hats-magnitudes/"
-    source: tutorials/euclid/merged-objects-hats-catalog/4-euclid-q1-hats-magnitudes.md
+    source: tutorials/euclid/hats-catalogs/4-euclid-q1-hats-magnitudes.md
     uses: [euclid.q1.merged-objects]
   # section "Techniques and Tools", not Euclid
   - id: euclid.tutorials.irsa-hats-with-lsdb
@@ -591,17 +996,17 @@ tutorials:
     source: tutorials/techniques-and-tools/irsa-hats-with-lsdb.md
     uses: [euclid.q1.merged-objects]
   - id: euclid.tutorials.euclid-cloud-access
-    title: "Euclid Q1: Cloud Access"
+    title: "Euclid Cloud Access"
     url: "https://caltech-ipac.github.io/irsa-tutorials/euclid-cloud-access/"
     source: tutorials/euclid/euclid-cloud-access.md
-    uses: [euclid.q1.mer-mosaic, euclid.q1.sir-spectra]
+    uses: [euclid.dr1.mer-mosaic, euclid.dr1.mer-catalog, euclid.dr1.mer-catalog-files, euclid.dr1.sir-spectra, euclid.dr1.objectid-spectrafile-association]
   - id: euclid.tutorials.euclid-clusters-tutorial
-    title: "Euclid Galaxy Clusters Analysis Tutorial"
+    title: "Galaxy Clusters"
     url: "https://caltech-ipac.github.io/irsa-tutorials/euclid-clusters-tutorial/"
     source: tutorials/euclid/euclid_clusters_tutorial.md
     uses: [euclid.q1.mer-catalog, euclid.q1.phz-photo-z]
   - id: euclid.tutorials.euclid-ero
-    title: "Exploring Star Clusters in the Euclid ERO Data"
+    title: "Early Release Observations (ERO) - Star Clusters"
     url: "https://caltech-ipac.github.io/irsa-tutorials/euclid-ero/"
     source: tutorials/euclid/Euclid_ERO.md
     uses: [euclid.ero.stacks]
