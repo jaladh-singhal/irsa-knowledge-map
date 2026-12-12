@@ -117,7 +117,7 @@ collections:
         type: image
         description: Calibrated 2040x2040 spectral images, 6 per pointing
         access:
-          - {via: sia, name: spherex_qr2, note: "~1 day lag after ingest"}
+          # SIA spherex_qr2 removed 2026-12-11: no longer listed by IRSA SIA
           - {via: tap, name: spherex.plane, note: "no lag; join spherex.artifact"}
           - {via: tap, name: spherex.artifact}
           - {via: tap, name: spherex.observation}
@@ -135,7 +135,7 @@ collections:
         name: Spectral Image MEFs (deep fields)
         type: image
         access:
-          - {via: sia, name: spherex_qr2_deep}
+          # SIA spherex_qr2_deep removed 2026-12-11: no longer listed by IRSA SIA
           - {via: moc, name: "https://irsa.ipac.caltech.edu/data/MOC/spherex.deep_field.moc.fits"}
 
       - id: spherex.qr2.calibration

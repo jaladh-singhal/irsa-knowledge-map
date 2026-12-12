@@ -31,12 +31,16 @@ def value(via, name):
 
 
 def access_line(entries):
-    """Access entries as `<service key> <name>`, the keys listed under IRSA services."""
+    """Access entries as `<service key> <name>`, the keys listed under IRSA services, then [subset] if any."""
     parts = []
     for entry in entries:
         text = entry["via"]
         if entry.get("name"):
             text += f" {value(entry['via'], entry['name'])}"
+        if entry.get("subset"):
+            text += f" [{entry['subset']}]"
+        if entry.get("doi"):
+            text += f" (DOI [{entry['doi']}](https://doi.org/{entry['doi']}))"
         if entry.get("status") == "planned":
             text += " (planned)"
         parts.append(text)
@@ -102,6 +106,7 @@ def build(mission_name, source=None):
         lines += [dataset_line(dataset) for dataset in collection.get("datasets") or []]
 
     sections = [
+        ("Subsets", "subsets", lambda entry: f"- `[{entry['key']}]`: {entry.get('description', '')}"),
         ("Tutorials", "tutorials", lambda entry: f"- [{entry['title']}]({entry['url']}): uses "
          + (", ".join(f"`{used}`" for used in entry.get("uses") or []) or "no listed dataset")),
         ("Tools", "tools", lambda entry: f"- [{entry['name']}]({entry['url']}): {entry.get('use_for', '')}"),

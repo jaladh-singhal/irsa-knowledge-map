@@ -3,7 +3,7 @@
 
 For every `access` entry: TAP/SCS tables and SIA/SSA collections are listed by
 astroquery (`Irsa.list_catalogs`, `Irsa.list_collections`), and S3/HATS prefixes
-are non-empty. Every URL (overview, docs, tools, tutorials, browse) must respond. URLs disallowed by IRSA's robots.txt are not
+are non-empty. Every URL (overview, docs, tools, tutorials, browse, subset sources) must respond. URLs disallowed by IRSA's robots.txt are not
 fetched: /ibe/data/ paths are checked through their S3 mirror, others are skipped.
 
 A failed check is re-checked once after a pause; it fails only if it fails both times.
@@ -134,6 +134,8 @@ def collect():
         mission = path.stem
         mission_file = km_lookup.load(mission, source=str(ROOT))
         url(f"{mission}: archive_page", mission_file["mission"].get("archive_page"))
+        for subset in mission_file.get("subsets") or []:
+            url(f"{mission} subset {subset['key']}: source", subset.get("source"))
         for collection in mission_file.get("collections") or []:
             url(f"{collection['id']}: overview", collection.get("overview"))
             for dataset in collection.get("datasets") or []:
@@ -177,6 +179,25 @@ def check_product_keys():
                 key = dataset["id"].split(".", 2)[-1]
                 status, detail = ("ok", "") if key in declared else ("fail", "product key not declared in `products`")
                 results.append((f"{dataset['id']}: product key", key, status, detail))
+    return results
+
+
+def check_subsets():
+    """Every declared subset needs a description and an http(s) source; every access entry's `subset` must be declared."""
+    results = []
+    for path in sorted((ROOT / "missions").glob("*.yaml")):
+        mission_file = km_lookup.load(path.stem, source=str(ROOT))
+        subsets = mission_file.get("subsets") or []
+        declared = {subset["key"] for subset in subsets}
+        for subset in subsets:
+            source = str(subset.get("source") or "")
+            status, detail = (("ok", "") if subset.get("description") and source.startswith(("http://", "https://"))
+                              else ("fail", "subset needs a description and an http(s) `source`"))
+            results.append((f"{path.stem}.subsets: {subset['key']}", source or "-", status, detail))
+        for _, dataset, entry in km_lookup.iter_access(mission_file):
+            if "subset" in entry:
+                status, detail = ("ok", "") if entry["subset"] in declared else ("fail", "subset not declared in `subsets`")
+                results.append((f"{dataset['id']}: subset", entry["subset"], status, detail))
     return results
 
 
@@ -248,7 +269,7 @@ def main(argv=None):
                     status, detail = "warn", f"passed on re-check; first try: {results[i][3]}"
                 results[i] = (where, what, status, detail)
 
-    results = check_product_keys() + check_section_ids() + check_field_names() + results   # structural, no network: never re-checked
+    results = check_product_keys() + check_subsets() + check_section_ids() + check_field_names() + results   # structural, no network: never re-checked
 
     by_status = {status: [result for result in results if result[2] == status]
                  for status in ("ok", "warn", "fail", "skip")}
