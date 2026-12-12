@@ -183,11 +183,17 @@ def check_product_keys():
 
 
 def check_subsets():
-    """Every access entry's `subset` must be declared in its mission's `subsets` list."""
+    """Every declared subset needs a description and an http(s) source; every access entry's `subset` must be declared."""
     results = []
     for path in sorted((ROOT / "missions").glob("*.yaml")):
         mission_file = km_lookup.load(path.stem, source=str(ROOT))
-        declared = {subset["key"] for subset in mission_file.get("subsets") or []}
+        subsets = mission_file.get("subsets") or []
+        declared = {subset["key"] for subset in subsets}
+        for subset in subsets:
+            source = str(subset.get("source") or "")
+            status, detail = (("ok", "") if subset.get("description") and source.startswith(("http://", "https://"))
+                              else ("fail", "subset needs a description and an http(s) `source`"))
+            results.append((f"{path.stem}.subsets: {subset['key']}", source or "-", status, detail))
         for _, dataset, entry in km_lookup.iter_access(mission_file):
             if "subset" in entry:
                 status, detail = ("ok", "") if entry["subset"] in declared else ("fail", "subset not declared in `subsets`")
